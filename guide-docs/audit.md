@@ -94,3 +94,32 @@ Follow the classroom G.U.I.D.E. workflow in `.kiro/steering/`. Before you write 
 **Student said:** "approved"  
 **Done:** Student approved the code and test run. Writing Finish entry.  
 **Decision:** Running key check, then waiting for commit message from student.
+
+### Finish entry
+
+**What was built:** Three functions — `split_into_rules()` in `build_index.py`, and `search()` and `found_rule_ids()` in `handbook_search.py`.
+
+**How each works:**
+- `split_into_rules()` uses `RULE_ID_PATTERN` (`### **FIN-001 Title**`) with `re.finditer()` to locate every heading, then slices the text between consecutive heading positions to get each rule's body. Returns 12 dicts with `rule_id`, `title`, `text`, and `full_content`.
+- `search()` calls `embed_question()` to get a query vector, calls `open_collection().query()` to get the TOP_K closest passages from Chroma, converts each cosine distance to a score (`max(0.0, min(1.0, 1 - distance))`), and returns the passages sorted best-first.
+- `found_rule_ids()` builds a set from the passages the search returned, walks the reply with `RULE_ID.finditer()`, and collects the first occurrence of each found ID in reply order. No AI call.
+
+**Mid-step correction:** The cleaned-heading pattern (Q3 answer A) turned out to be wrong for the saved handbook file — `clean_markdown()` only strips the double-bold form, so the saved file's headings still carry `**`. Caught this from the first test failure, confirmed with one `python -c` command, and switched back to the original `RULE_ID_PATTERN`. All tests then passed.
+
+**Verification results:**
+- `uv run pytest tests/test_module2.py`: `6 passed, 1 skipped in 1.46s`
+- `uv run build_index.py`: `Rules indexed: 12`
+- `uv run ask.py "What is my meal limit?" --as E012`: citations `[{"id": "FIN-001", ...}]`, confidence `verified`
+- `uv run ask.py "What does rule FIN-099 say?" --as E012`: no citations, confidence `unsure`
+- `uv run check.py`: `Results: 8/8 checks passed`
+- Key check on staged files: printed nothing (no keys found)
+
+**Staged files:**
+- `build_index.py`
+- `handbook_search.py`
+- `guide-docs/audit.md`
+- `guide-docs/guide-state.md`
+- `guide-docs/build/plans/code-generation-plan.md`
+- `guide-docs/discover/plans/execution-plan.md`
+- `guide-docs/discover/requirements/requirement-verification-questions.md`
+- `guide-docs/discover/requirements/requirements.md`
