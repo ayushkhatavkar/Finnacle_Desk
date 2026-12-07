@@ -6,6 +6,133 @@ Runs entirely on a laptop. No cloud database, no external queue — just Python,
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart TD
+    Employee(["👤 Employee\n(Browser / ask.py)"])
+    CI(["⚙️ GitHub Actions CI\n(every push)"])
+
+    subgraph Server["🖥️ FastAPI Server — main.py"]
+        API["POST /api/chat\nGET /api/employees\nGET /approve"]
+        Handler["handler.py\nMessage router"]
+
+        subgraph MOD3B["Module 3b — Privacy Guard"]
+            Guard["guard.py\nRefuse cross-employee queries\n(0 AI calls)"]
+        end
+
+        subgraph MOD2["Module 2 — Handbook Search"]
+            Agent["agent.py\nGemini Agent"]
+            MCP["mcp_runtime.py\nMCP client"]
+            Citations["_add_citations()\nVerified · Partial · Unsure"]
+        end
+
+        subgraph MOD4["Module 4 — Receipt Flow"]
+            ReceiptFlow["receipt_flow.py\nRead → Confirm → File"]
+            ReceiptReader["receipt_reader.py\nGemini Vision"]
+            ClaimDecision["claim_decision.py\nRule engine"]
+            ClaimRules["claim_rules.py\nFIN-001 · FIN-003 · FIN-008"]
+        end
+
+        subgraph MOD5["Module 5 — Manager Approval"]
+            Approvals["approvals.py\nHMAC-signed links"]
+            ApprovalPages["approval_pages.py\nApprove / Reject pages"]
+        end
+    end
+
+    subgraph MCP_PROC["🔌 MCP Server Process"]
+        HBSearch["handbook_search.py\nChromaDB semantic search"]
+    end
+
+    subgraph DATA["💾 Data Layer"]
+        SQLite[("claims.db\nSQLite")]
+        ChromaDB[("chroma_data/\nChromaDB vectors")]
+        RuleCard["rule_card.csv\nNumeric rule params"]
+        Employees["employees.csv\nStaff list"]
+        Handbook["finance-policy.md\nFinWorks handbook"]
+    end
+
+    subgraph GEMINI["☁️ Gemini API"]
+        GeminiAgent["Gemini Flash\nAgent & tool calls"]
+        GeminiVision["Gemini Vision\nReceipt reader"]
+        GeminiEmbed["Gemini Embeddings\nbuild_index.py"]
+    end
+
+    subgraph EVALS["🧪 Evals — Module 6"]
+        Scenarios["scenarios.yaml\n14 cases"]
+        Runner["test_evals.py\nRunner + judge"]
+        Recordings["recordings/\n18 saved answers"]
+        Report["conftest.py\nTask success · Hallucination\nCost · Latency"]
+    end
+
+    %% Main request flow
+    Employee -->|"text message"| API
+    Employee -->|"receipt photo"| API
+    API --> Handler
+
+    %% Guard — Module 3b
+    Handler -->|"check for other employee IDs"| Guard
+    Guard -->|"refused — 0 AI calls"| Handler
+
+    %% Agent path — Modules 1 & 2
+    Handler -->|"question"| Agent
+    Agent -->|"search_handbook tool"| MCP
+    Agent -->|"get_my_claims tool"| SQLite
+    MCP -->|"MCP protocol"| HBSearch
+    HBSearch --> ChromaDB
+    HBSearch -->|"passages + scores"| MCP
+    MCP -->|"results"| Agent
+    Agent -->|"reply"| Citations
+    Citations --> Handler
+
+    %% Receipt path — Module 4
+    Handler -->|"image detected"| ReceiptFlow
+    ReceiptFlow --> ReceiptReader
+    ReceiptReader -->|"Gemini Vision"| GeminiVision
+    ReceiptFlow -->|"confirmed"| ClaimDecision
+    ClaimDecision --> ClaimRules
+    ClaimDecision --> RuleCard
+    ClaimRules --> SQLite
+    ClaimDecision -->|"approved AUTO-001"| SQLite
+    ClaimDecision -->|"manager_review"| Approvals
+
+    %% Manager approval — Module 5
+    Approvals -->|"signed email links"| Employee
+    Employee -->|"clicks Approve / Reject"| ApprovalPages
+    ApprovalPages -->|"verify HMAC · first click wins"| SQLite
+
+    %% Gemini calls
+    Agent -->|"generate()"| GeminiAgent
+    GeminiAgent -.->|"MODEL_MODE=replay\n(no call)"| Recordings
+
+    %% Data reads
+    Handler --> Employees
+    HBSearch --> Handbook
+    GeminiEmbed -->|"build_index.py"| ChromaDB
+
+    %% CI evals — Module 6
+    CI --> Runner
+    Runner --> Scenarios
+    Runner -->|"MODEL_MODE=replay"| Recordings
+    Runner --> Report
+    Runner -->|"fresh temp DB per case"| SQLite
+
+    %% Styling
+    classDef module fill:#dbeafe,stroke:#3b82f6,color:#1e3a5f
+    classDef data fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef gemini fill:#fef9c3,stroke:#ca8a04,color:#713f12
+    classDef evals fill:#f3e8ff,stroke:#9333ea,color:#3b0764
+    classDef entry fill:#fce7f3,stroke:#db2777,color:#831843
+
+    class MOD2,MOD3B,MOD4,MOD5 module
+    class DATA,SQLite,ChromaDB,RuleCard,Employees,Handbook data
+    class GEMINI,GeminiAgent,GeminiVision,GeminiEmbed gemini
+    class EVALS,Scenarios,Runner,Recordings,Report evals
+    class Employee,CI entry
+```
+
+---
+
 ## What it does
 
 | Feature | How it works |
