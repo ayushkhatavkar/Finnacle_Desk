@@ -55,7 +55,16 @@ Important things to show in your code:
 
 
 
-2.
+2."In my FinnacleDesk project, I don't blindly trust whatever answer the AI generates. When an employee asks a question, the system first searches the Finance handbook and retrieves the relevant rules. The AI uses those rules to generate its answer and includes the rule ID as a reference, so the employee can understand where the information came from.
+
+We also have a validation check in the code that verifies whether the rule ID mentioned by the AI actually exists in the search results. If the AI generates a fake rule ID, the system removes it instead of showing incorrect information. Apart from this, I use evaluation tests to check the accuracy and reliability of the responses."
+
+Remember these three points:
+. Rule ID: Shows which Finance policy supports the answer.
+. Validation code: Removes rule IDs that were not returned by the search.
+. Evaluations: Help test the quality and correctness of AI responses.
+
+
 3."In my FinnacleDesk project, the agent has certain restrictions to make sure it works safely and doesn't perform unauthorized actions.
 
 For example, the claims tool does not accept an employee ID directly from the user, so an employee cannot access someone else's claims just by changing the ID in the chat.
@@ -65,8 +74,15 @@ We also have a security check that refuses unauthorized requests before they eve
 Another important thing is that the AI does not make the final claim approval decision on its own. The actual decision is handled by the application's code, and claims that require approval go through the manager."
 
 
-4.
-5."In my project, we use only made-up employee and company data, so we don't expose anyone's real financial or personal information to the AI model.
+4."In my FinnacleDesk project, if the AI model's API fails or reaches its rate limit, the application automatically tries to send the request again up to three times. Each time it fails, the waiting time increases, which is called exponential backoff. If all three attempts fail, the system shows an apology message to the user instead of crashing. We also have a Wi-Fi connectivity check to identify whether the problem is caused by an internet connection issue.
+
+This approach helps the application handle temporary API failures smoothly and provides a better experience for the user."
+
+Remember these three points:
+. Three retry attempts.
+. Increasing waiting time (Exponential Backoff).
+. If all attempts fail, show an apology message and check Wi-Fi connectivity.
+."In my project, we use only made-up employee and company data, so we don't expose anyone's real financial or personal information to the AI model.
 
 I have also stored the Gemini API key in the .env file instead of directly writing it in the code. One important security point is that we never trust the employee identity mentioned in the chat message. The system handles the identity separately, so an employee cannot simply pretend to be someone else by changing their message.
 
@@ -78,7 +94,8 @@ I believe we should send only the data that is actually required by the AI and a
 . Employee identity: Never take the asker's identity from the chat message.
 
 
-6.
+6."In my FinnacleDesk project, I have used different data structures and algorithms to make the system efficient and reliable. For example, I used exponential backoff to handle API failures by increasing the waiting time after each failed attempt. In the handbook search, I used vector similarity search to find Finance policies based on the meaning of the user's question, and a set to validate the rule IDs returned by the AI. In the agent, I used a graph-based workflow to control the execution of different steps and pattern matching to validate employee IDs. I also used a decision table to check claim eligibility and a set to identify duplicate claims. Finally, I used a state machine to manage claim statuses like waiting, approved and rejected, along with a hash-based signature to protect approval links from modification."
+
 7."In my FinnacleDesk project, the cost and response time depend on how many AI calls are required to answer a question.
 
 I track the number of tokens used and the time taken for each response. I also use LangSmith to monitor the cost and performance of the AI calls.
@@ -95,3 +112,18 @@ Important points to remember:
 . Evaluation report: Helps measure cost and latency.
 
 8.
+"FinnacleDesk was built module by module as part of a hands-on learning project. I worked on different parts of the application, starting from handling API requests and retries, then building the Finance handbook search, developing the AI agent and its tools, implementing claim eligibility checks, and finally managing the claim approval workflow.
+
+The project also provided some starter code and guidance, so my job was to understand the existing structure and implement the required functionality in each module rather than building everything from scratch.
+
+I used Kiro as a coding assistant to understand the requirements, get suggestions and debug issues. I also maintained Git tags to track my progress and referred to the guide-history folder to understand the changes and recommendations made during development.
+
+I didn't blindly accept every AI recommendation. I evaluated suggestions based on the project requirements and preferred solutions that were simpler, safer and easier to maintain."
+
+Important points to remember:
+1. Git tags: Track progress across modules.
+2. Module-wise development: Built and tested each module step by step.
+3. Starter code: Used the provided foundation and implemented the required functionality.
+4. Kiro: Used for guidance, debugging and recommendations.
+5. guide-history: Contains development notes and recommendations.
+6. Rejected recommendation: Explain one actual Kiro suggestion you rejected and why.
